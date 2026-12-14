@@ -42,7 +42,7 @@ public class ModCreativeModeTabs {
 
                         output.accept(ModBlocks.CARD_PRINTER);
                         output.accept(ModBlocks.CARD_WRITER);
-                        output.accept(ModBlocks.CARD_WRITER_ALT);
+                        output.accept(ModBlocks.TRICARD_WRITER);
                     })
     .build());
 

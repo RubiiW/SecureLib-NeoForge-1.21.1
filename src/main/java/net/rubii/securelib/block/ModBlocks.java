@@ -21,19 +21,19 @@ public class ModBlocks {
     public static final DeferredBlock<Block> CARD_READER = registerBlock("card_reader", () ->
             new CardReaderBlock(BlockBehaviour.Properties.of()
             .strength(30f).destroyTime(1f).requiresCorrectToolForDrops().sound(SoundType.METAL).noOcclusion(),
-                    SoundEvents.METAL_PRESSURE_PLATE_CLICK_ON, SoundEvents.METAL_PRESSURE_PLATE_CLICK_OFF, SoundEvents.DECORATED_POT_BREAK, true
+                    SoundEvents.METAL_PRESSURE_PLATE_CLICK_ON, SoundEvents.METAL_PRESSURE_PLATE_CLICK_OFF, SoundEvents.DECORATED_POT_BREAK, true, 20
     ));
 
     public static final DeferredBlock<Block> KEYPAD = registerBlock("keypad", () ->
             new KeypadBlock(BlockBehaviour.Properties.of()
             .strength(30f).destroyTime(1f).requiresCorrectToolForDrops().sound(SoundType.METAL).noOcclusion(),
-                    SoundEvents.METAL_PRESSURE_PLATE_CLICK_ON, SoundEvents.METAL_PRESSURE_PLATE_CLICK_OFF
+                    SoundEvents.METAL_PRESSURE_PLATE_CLICK_ON, SoundEvents.METAL_PRESSURE_PLATE_CLICK_OFF, 20
     ));
 
     public static final DeferredBlock<Block> KEYPAD_READER = registerBlock("keypad_reader", () ->
             new KeypadReaderBlock(BlockBehaviour.Properties.of()
             .strength(30f).destroyTime(1f).requiresCorrectToolForDrops().sound(SoundType.METAL).noOcclusion(),
-                    SoundEvents.METAL_PRESSURE_PLATE_CLICK_ON, SoundEvents.METAL_PRESSURE_PLATE_CLICK_OFF, SoundEvents.DECORATED_POT_BREAK, true
+                    SoundEvents.METAL_PRESSURE_PLATE_CLICK_ON, SoundEvents.METAL_PRESSURE_PLATE_CLICK_OFF, SoundEvents.DECORATED_POT_BREAK, true, 20
     ));
 
     public static final DeferredBlock<Block> CARD_PRINTER = registerBlock("card_printer", () ->
@@ -46,8 +46,8 @@ public class ModBlocks {
             .strength(30f).destroyTime(1f).requiresCorrectToolForDrops().sound(SoundType.METAL).noOcclusion()
     ));
 
-    public static final DeferredBlock<Block> CARD_WRITER_ALT = registerBlock("tricard_writer", () ->
-            new CardWriterAltBlock(BlockBehaviour.Properties.of()
+    public static final DeferredBlock<Block> TRICARD_WRITER = registerBlock("tricard_writer", () ->
+            new TricardWriterBlock(BlockBehaviour.Properties.of()
                     .strength(30f).destroyTime(1f).requiresCorrectToolForDrops().sound(SoundType.METAL).noOcclusion()
             ));
 

@@ -24,6 +24,7 @@ import net.rubii.securelib.block.custom.CardWriterBlock;
 import net.rubii.securelib.components.ModDataComponents;
 import net.rubii.securelib.screen.custom.CardWriterMenu;
 import net.rubii.securelib.util.ModTags;
+import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
 
@@ -32,15 +33,13 @@ public class CardWriterBlockEntity extends BlockEntity implements MenuProvider {
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
-            if(!level.isClientSide()){
-                level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), 3);
-            }
+            if (level != null && !level.isClientSide()) level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), 3);
         }
     };
 
     public static final int INPUT_SLOT = 0;
     public static final int OUTPUT_SLOT = 1;
-    private String frequency = ""; // DO NOT REMOVE THE = "" OR THE THING EXPLODE
+    private String frequency = "";
     private Integer clearance = 1;
 
     protected final ContainerData data;
@@ -53,8 +52,8 @@ public class CardWriterBlockEntity extends BlockEntity implements MenuProvider {
             @Override
             public int get(int i) {
                 return switch (i){
-                    case 0 -> CardWriterBlockEntity.this.progress;
-                    case 1 -> CardWriterBlockEntity.this.maxProgress;
+                    case 0 -> progress;
+                    case 1 -> maxProgress;
                     default -> 0;
                 };
             }
@@ -62,8 +61,9 @@ public class CardWriterBlockEntity extends BlockEntity implements MenuProvider {
             @Override
             public void set(int i, int value) {
                 switch (i){
-                    case 0: CardWriterBlockEntity.this.progress = value;
-                    case 1: CardWriterBlockEntity.this.maxProgress = value;
+                    case 0: progress = value;
+                    case 1: maxProgress = value;
+                    default: break;
                 }
             }
 
@@ -74,17 +74,21 @@ public class CardWriterBlockEntity extends BlockEntity implements MenuProvider {
         };
     }
 
+    //UTILS
     public void drops(){
+        if (level == null) return;
+
         SimpleContainer inv = new SimpleContainer(inventory.getSlots());
         for(int i = 0; i < inventory.getSlots(); i++){
             inv.setItem(i, inventory.getStackInSlot(i));
         }
 
-        Containers.dropContents(this.level, this.worldPosition, inv);
+        Containers.dropContents(level, worldPosition, inv);
     }
 
+    //DATA
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    protected void saveAdditional(CompoundTag tag, HolderLookup.@NotNull Provider registries) {
         tag.put("inventory", inventory.serializeNBT(registries));
         tag.putInt("progress", progress);
         tag.putInt("maxProgress", maxProgress);
@@ -96,7 +100,7 @@ public class CardWriterBlockEntity extends BlockEntity implements MenuProvider {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    protected void loadAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider registries) {
         super.loadAdditional(tag, registries);
 
         inventory.deserializeNBT(registries, tag.getCompound("inventory"));
@@ -112,9 +116,9 @@ public class CardWriterBlockEntity extends BlockEntity implements MenuProvider {
     }
 
     public void setClearance(Integer clear) {
-        this.clearance = clear;
+        clearance = clear;
         setChanged();
-        if (!level.isClientSide) {
+        if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
     }
@@ -124,9 +128,9 @@ public class CardWriterBlockEntity extends BlockEntity implements MenuProvider {
     }
 
     public void setFrequency(String freq) {
-        this.frequency = freq;
+        frequency = freq;
         setChanged();
-        if (!level.isClientSide) {
+        if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
     }
@@ -138,26 +142,26 @@ public class CardWriterBlockEntity extends BlockEntity implements MenuProvider {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider pRegistries){
+    public @NotNull CompoundTag getUpdateTag(HolderLookup.@NotNull Provider pRegistries){
         return saveWithoutMetadata(pRegistries);
     }
 
     @Override
-    public Component getDisplayName() {
+    public @NotNull Component getDisplayName() {
         return Component.translatable("block.securelib.card_writer");
     }
 
     @Nullable
     @Override
-    public AbstractContainerMenu createMenu(int i, Inventory inventory, Player player) {
+    public AbstractContainerMenu createMenu(int i, @NotNull Inventory inventory, @NotNull Player player) {
         return new CardWriterMenu(i, inventory, this, data);
     }
 
-    // CRAFTING
-
+    //CRAFTING
     public void tick(Level level, BlockPos blockPos, BlockState blockState) {
         if (hasRecipe()){
-            increaseCraftingProgress();
+            progress++;
+
             setChanged(level, blockPos, blockState);
             blockState.setValue(CardWriterBlock.CRAFTING, true);
 
@@ -178,36 +182,19 @@ public class CardWriterBlockEntity extends BlockEntity implements MenuProvider {
 
     private void craftItem() {
         ItemStack output = inventory.getStackInSlot(INPUT_SLOT).copy();
+        Integer hash = frequency.hashCode();
 
-        Integer hash = frequency.hashCode(); //FREQUENCY COOKER (From raw to final)
-
-        switch (frequency){
-            case "":
-            case null:
-                break;
-            default: output.set(ModDataComponents.FREQUENCY, hash); break;
-        }
-
-        switch(clearance){
-            case 0:
-            case null:
-                break;
-            default: output.set(ModDataComponents.CLEARANCE, clearance); break;
-        }
+        if (!frequency.isEmpty()) output.set(ModDataComponents.FREQUENCY, hash);
+        if (clearance != null) output.set(ModDataComponents.CLEARANCE, clearance);
 
         output.setCount(inventory.getStackInSlot(OUTPUT_SLOT).getCount() + output.getCount());
 
         inventory.extractItem(INPUT_SLOT, 1, false);
-
         inventory.setStackInSlot(OUTPUT_SLOT, output.copy()) ;
     }
 
     private boolean hasCraftingFinished() {
         return progress >= maxProgress + 1;
-    }
-
-    private void increaseCraftingProgress() {
-        progress++;
     }
 
     private boolean hasRecipe(){

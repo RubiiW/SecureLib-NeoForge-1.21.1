@@ -4,7 +4,6 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
@@ -13,10 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.BaseEntityBlock;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.HorizontalDirectionalBlock;
-import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -27,30 +23,34 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.rubii.securelib.block.entity.CardPrinterBlockEntity;
 import net.rubii.securelib.block.entity.ModBlockEntities;
+import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
 
+import static net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
+
 public class CardPrinterBlock extends BaseEntityBlock {
     public static final MapCodec<CardPrinterBlock> CODEC = simpleCodec(CardPrinterBlock::new);
-    public static final VoxelShape SHAPE = Block.box(4, 0, 1, 12, 12, 15);
-    public static final VoxelShape ALT_SHAPE = Block.box(1, 0, 4, 15, 12, 12);
+    public static final VoxelShape X_SHAPE = Block.box(1, 0, 4, 15, 12, 12);
+    public static final VoxelShape Z_SHAPE = Block.box(4, 0, 1, 12, 12, 15);
+
 
     public CardPrinterBlock(Properties properties) {
         super(properties);
     }
 
     @Override
-    protected MapCodec<? extends BaseEntityBlock> codec(){
+    protected @NotNull MapCodec<? extends BaseEntityBlock> codec(){
         return CODEC;
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ePos) {
+    protected @NotNull VoxelShape getShape(BlockState state, @NotNull BlockGetter level, @NotNull BlockPos pos, @NotNull CollisionContext context) {
         Direction dir = state.getValue(HorizontalDirectionalBlock.FACING);
         if  (dir == Direction.NORTH || dir == Direction.SOUTH) {
-            return SHAPE;
+            return Z_SHAPE;
         } else {
-            return ALT_SHAPE;
+            return X_SHAPE;
         }
     }
 
@@ -70,18 +70,18 @@ public class CardPrinterBlock extends BaseEntityBlock {
      */
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    protected @NotNull RenderShape getRenderShape(@NotNull BlockState state) {
         return RenderShape.MODEL;
     }
 
     @Nullable
     @Override
-    public BlockEntity newBlockEntity(BlockPos blockPos, BlockState blockstate){
+    public BlockEntity newBlockEntity(@NotNull BlockPos blockPos, @NotNull BlockState blockstate){
         return new CardPrinterBlockEntity(blockPos, blockstate);
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    protected void onRemove(BlockState state, @NotNull Level level, @NotNull BlockPos pos, BlockState newState, boolean movedByPiston) {
         if(state.getBlock() != newState.getBlock()) {
             if(level.getBlockEntity(pos) instanceof CardPrinterBlockEntity cardPrinterBlockEntity){
                 cardPrinterBlockEntity.drops();
@@ -93,13 +93,13 @@ public class CardPrinterBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+    protected @NotNull ItemInteractionResult useItemOn(@NotNull ItemStack stack, @NotNull BlockState state, Level level, @NotNull BlockPos pos, @NotNull Player player, @NotNull InteractionHand hand, @NotNull BlockHitResult hitResult) {
         if(level.getBlockEntity(pos) instanceof CardPrinterBlockEntity cardPrinterBlockEntity){
             if (!level.isClientSide){
                 if(player.isCrouching()){
                     return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
                 } else {
-                    ((ServerPlayer) player).openMenu(new SimpleMenuProvider(cardPrinterBlockEntity, Component.translatable("block.securelib.card_printer")), pos);
+                    player.openMenu(new SimpleMenuProvider(cardPrinterBlockEntity, Component.translatable("block.securelib.card_printer")), pos);
                     return ItemInteractionResult.SUCCESS;
                 }
             }
@@ -110,12 +110,22 @@ public class CardPrinterBlock extends BaseEntityBlock {
 
     @Nullable
     @Override
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type){
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, @NotNull BlockState state, @NotNull BlockEntityType<T> type){
         if (level.isClientSide){
             return null;
         }
 
         return createTickerHelper(type, ModBlockEntities.CARD_PRINTER_BE.get(),
                 (level1, blockPos, blockState, blockEntity) -> blockEntity.tick(level1, blockPos, blockState));
+    }
+
+    @NotNull
+    protected BlockState rotate(BlockState state, Rotation rot) {
+        return state.setValue(FACING, rot.rotate(state.getValue(FACING)));
+    }
+
+    @NotNull
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
     }
 }

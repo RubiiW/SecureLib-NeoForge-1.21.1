@@ -19,31 +19,27 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
-import net.rubii.securelib.SecureLib;
 import net.rubii.securelib.api.SecureLibUtils;
-import net.rubii.securelib.block.custom.CardWriterAltBlock;
-import net.rubii.securelib.block.custom.CardWriterBlock;
+import net.rubii.securelib.block.custom.TricardWriterBlock;
 import net.rubii.securelib.components.ModDataComponents;
 import net.rubii.securelib.screen.custom.CardWriterAltMenu;
-import net.rubii.securelib.screen.custom.CardWriterMenu;
 import net.rubii.securelib.util.ModTags;
+import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
 
-public class CardWriterAltBlockEntity extends BlockEntity implements MenuProvider {
+public class TricardWriterBlockEntity extends BlockEntity implements MenuProvider {
     public final ItemStackHandler inventory = new ItemStackHandler(2){
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
-            if(!level.isClientSide()){
-                level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), 3);
-            }
+            if(level != null && !level.isClientSide()) level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), 3);
         }
     };
 
     public static final int INPUT_SLOT = 0;
     public static final int OUTPUT_SLOT = 1;
-    private String frequency = ""; // DO NOT REMOVE THE = "" OR THE THING EXPLODE
+    private String frequency = "";
     private Integer lClearance = 0;
     private Integer mClearance = 0;
     private Integer rClearance = 0;
@@ -52,14 +48,14 @@ public class CardWriterAltBlockEntity extends BlockEntity implements MenuProvide
     private int progress = 0;
     private int maxProgress = 20;
 
-    public CardWriterAltBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.CARD_WRITER_ALT_BE.get(), pos, state);
+    public TricardWriterBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.TRICARD_WRITER_BE.get(), pos, state);
         data = new ContainerData() {
             @Override
             public int get(int i) {
                 return switch (i){
-                    case 0 -> CardWriterAltBlockEntity.this.progress;
-                    case 1 -> CardWriterAltBlockEntity.this.maxProgress;
+                    case 0 -> TricardWriterBlockEntity.this.progress;
+                    case 1 -> TricardWriterBlockEntity.this.maxProgress;
                     default -> 0;
                 };
             }
@@ -67,8 +63,9 @@ public class CardWriterAltBlockEntity extends BlockEntity implements MenuProvide
             @Override
             public void set(int i, int value) {
                 switch (i){
-                    case 0: CardWriterAltBlockEntity.this.progress = value;
-                    case 1: CardWriterAltBlockEntity.this.maxProgress = value;
+                    case 0: TricardWriterBlockEntity.this.progress = value;
+                    case 1: TricardWriterBlockEntity.this.maxProgress = value;
+                    default: break;
                 }
             }
 
@@ -79,17 +76,21 @@ public class CardWriterAltBlockEntity extends BlockEntity implements MenuProvide
         };
     }
 
+    //UTILS
     public void drops(){
+        if (level == null) return;
+
         SimpleContainer inv = new SimpleContainer(inventory.getSlots());
         for(int i = 0; i < inventory.getSlots(); i++){
             inv.setItem(i, inventory.getStackInSlot(i));
         }
 
-        Containers.dropContents(this.level, this.worldPosition, inv);
+        Containers.dropContents(level, worldPosition, inv);
     }
 
+    //DATA
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    protected void saveAdditional(CompoundTag tag, HolderLookup.@NotNull Provider registries) {
         tag.put("inventory", inventory.serializeNBT(registries));
         tag.putInt("progress", progress);
         tag.putInt("maxProgress", maxProgress);
@@ -103,7 +104,7 @@ public class CardWriterAltBlockEntity extends BlockEntity implements MenuProvide
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    protected void loadAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider registries) {
         super.loadAdditional(tag, registries);
 
         inventory.deserializeNBT(registries, tag.getCompound("inventory"));
@@ -133,7 +134,7 @@ public class CardWriterAltBlockEntity extends BlockEntity implements MenuProvide
         this.mClearance = m;
         this.rClearance = r;
         setChanged();
-        if (!level.isClientSide) {
+        if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
     }
@@ -145,7 +146,7 @@ public class CardWriterAltBlockEntity extends BlockEntity implements MenuProvide
     public void setFrequency(String freq) {
         this.frequency = freq;
         setChanged();
-        if (!level.isClientSide) {
+        if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
     }
@@ -157,35 +158,35 @@ public class CardWriterAltBlockEntity extends BlockEntity implements MenuProvide
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider pRegistries){
+    public @NotNull CompoundTag getUpdateTag(HolderLookup.@NotNull Provider pRegistries){
         return saveWithoutMetadata(pRegistries);
     }
 
     @Override
-    public Component getDisplayName() {
+    public @NotNull Component getDisplayName() {
         return Component.translatable("block.securelib.tricard_writer");
     }
 
     @Nullable
     @Override
-    public AbstractContainerMenu createMenu(int i, Inventory inventory, Player player) {
+    public AbstractContainerMenu createMenu(int i, @NotNull Inventory inventory, @NotNull Player player) {
         return new CardWriterAltMenu(i, inventory, this, data);
     }
 
-    // CRAFTING
-
+    //CRAFTING
     public void tick(Level level, BlockPos blockPos, BlockState blockState) {
         if (hasRecipe()){
-            increaseCraftingProgress();
+            progress++;
+
             setChanged(level, blockPos, blockState);
-            blockState.setValue(CardWriterAltBlock.CRAFTING, true);
+            blockState.setValue(TricardWriterBlock.CRAFTING, true);
 
             if (hasCraftingFinished()){
                 craftItem();
                 resetProgress();
             }
         } else {
-            blockState.setValue(CardWriterAltBlock.CRAFTING, false);
+            blockState.setValue(TricardWriterBlock.CRAFTING, false);
             resetProgress();
         }
     }
@@ -197,15 +198,9 @@ public class CardWriterAltBlockEntity extends BlockEntity implements MenuProvide
 
     private void craftItem() {
         ItemStack output = inventory.getStackInSlot(INPUT_SLOT).copy();
+        Integer hash = frequency.hashCode();
 
-        Integer hash = frequency.hashCode(); //FREQUENCY COOKER (From raw to final)
-
-        switch (frequency){
-            case "":
-            case null:
-                break;
-            default: output.set(ModDataComponents.FREQUENCY, hash); break;
-        }
+        if (!frequency.isEmpty()) output.set(ModDataComponents.FREQUENCY, hash);
 
         if (lClearance != null && mClearance != null && rClearance != null) {
             output.set(ModDataComponents.CLEARANCE_L, lClearance);
@@ -216,16 +211,11 @@ public class CardWriterAltBlockEntity extends BlockEntity implements MenuProvide
         output.setCount(inventory.getStackInSlot(OUTPUT_SLOT).getCount() + output.getCount());
 
         inventory.extractItem(INPUT_SLOT, 1, false);
-
         inventory.setStackInSlot(OUTPUT_SLOT, output.copy()) ;
     }
 
     private boolean hasCraftingFinished() {
         return progress >= maxProgress + 1;
-    }
-
-    private void increaseCraftingProgress() {
-        progress++;
     }
 
     private boolean hasRecipe(){

@@ -2,9 +2,11 @@ package net.rubii.securelib.block.custom;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -13,6 +15,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -20,10 +24,10 @@ import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.rubii.securelib.SecureLib;
 import net.rubii.securelib.api.block.AbstractKeypadBlock;
 import net.rubii.securelib.api.block.entity.AbstractKeypadBlockEntity;
 import net.rubii.securelib.block.entity.KeypadBlockEntity;
+import net.rubii.securelib.block.entity.KeypadReaderBlockEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -32,9 +36,12 @@ import static net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalB
 import static net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock.FACING;
 
 public class KeypadBlock extends AbstractKeypadBlock {
-    public KeypadBlock(Properties properties, SoundEvent enableSound, SoundEvent disableSound) {
+    private final int powerTime;
+
+    public KeypadBlock(Properties properties, SoundEvent enableSound, SoundEvent disableSound, int powerTime) {
         super(properties, enableSound, disableSound);
         this.interactionEvents = new InteractionEvents();
+        this.powerTime = powerTime;
     }
 
     //BLOCK ENTITY
@@ -123,6 +130,16 @@ public class KeypadBlock extends AbstractKeypadBlock {
         return reader.getBlockState(blockpos).isFaceSturdy(reader, blockpos, direction.getOpposite());
     }
 
+    @NotNull
+    protected BlockState rotate(BlockState state, Rotation rot) {
+        return state.setValue(FACING, rot.rotate(state.getValue(FACING)));
+    }
+
+    @NotNull
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
     //SIGNAL
     @Override
     public boolean isSignalSource(@NotNull BlockState state) {
@@ -140,9 +157,23 @@ public class KeypadBlock extends AbstractKeypadBlock {
     }
 
     //LOGIC
+    @Override
+    protected void tick(@NotNull BlockState state, @NotNull ServerLevel level, @NotNull BlockPos pos, @NotNull RandomSource random) {
+        if (level.isClientSide) return;
+
+        if (level.getBlockEntity(pos) instanceof KeypadBlockEntity b) {
+            b.decreaseTimer();
+
+            if (b.getTimer() == 0) disable(level, state, pos, null);
+            else level.scheduleTick(pos, this, 1);
+        }
+
+        super.tick(state, level, pos, random);
+    }
+
     public void power(boolean value, BlockState state, Level level, BlockPos pos, Player player) {
         if (level.getBlockEntity(pos) instanceof KeypadBlockEntity){
-            level.setBlock(pos, state.setValue(POWERED, Boolean.valueOf(value)), 3);
+            level.setBlock(pos, state.setValue(POWERED, value), 3);
             level.updateNeighborsAt(pos, this);
             level.updateNeighborsAt(pos.relative(getConnectedDirection(state).getOpposite()), this);
             level.gameEvent(player, GameEvent.BLOCK_ACTIVATE, pos);
@@ -152,23 +183,29 @@ public class KeypadBlock extends AbstractKeypadBlock {
         }
     }
 
+    public void enable(Level level, BlockState state, BlockPos pos, Player player) {
+        power(true, state, level, pos, player);
+        level.playSound(null, pos, enableSound, SoundSource.BLOCKS, 1.0F, 1.0F);
+    }
+
+    public void disable(Level level, BlockState state, BlockPos pos, Player player) {
+        power(false, state, level, pos, player);
+        level.playSound(null, pos, disableSound, SoundSource.BLOCKS, 1.0F, 1.0F);
+    }
+
     public class InteractionEvents extends AbstractKeypadBlock.InteractionEvents {
         @Override
         public ItemInteractionResult activate(Level level, Player player, AbstractKeypadBlockEntity be, BlockPos pos) {
             if (!level.isClientSide()) {
-                BlockState state = be.getBlockState();
+                if (be instanceof KeypadBlockEntity b) {
+                    BlockState state = be.getBlockState();
 
-                if (state.getValue(POWERED)){
-                    power(false, state, level, pos, player);
-                    return ItemInteractionResult.SUCCESS;
+                    enable(level, state, pos, player);
+
+                    b.setTimer(powerTime);
+
+                    level.scheduleTick(pos, be.getBlockState().getBlock(), 0);
                 }
-
-                level.playSound(null, pos, enableSound, SoundSource.BLOCKS, 1.0F, 1.0F);
-                power(true, state, level, pos, player);
-                SecureLib.delayTick(20, ()-> {
-                    power(false, state, level, pos, player);
-                    level.playSound(null, pos, disableSound, SoundSource.BLOCKS, 1.0F, 1.0F);
-                });
             }
 
             return ItemInteractionResult.SUCCESS;

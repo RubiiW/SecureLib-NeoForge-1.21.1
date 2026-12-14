@@ -9,14 +9,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.items.SlotItemHandler;
 import net.rubii.securelib.block.ModBlocks;
-import net.rubii.securelib.block.entity.CardWriterAltBlockEntity;
-import net.rubii.securelib.block.entity.CardWriterBlockEntity;
+import net.rubii.securelib.block.entity.TricardWriterBlockEntity;
 import net.rubii.securelib.screen.ModMenuTypes;
 import net.rubii.securelib.util.ModTags;
 
 public class CardWriterAltMenu extends AbstractContainerMenu {
 
-    public final CardWriterAltBlockEntity blockEntity;
+    public final TricardWriterBlockEntity blockEntity;
     private final Level level;
     private final ContainerData data;
 
@@ -26,7 +25,7 @@ public class CardWriterAltMenu extends AbstractContainerMenu {
 
     public CardWriterAltMenu(int id, Inventory inv, BlockEntity entity, ContainerData data) {
         super(ModMenuTypes.CARD_WRITER_ALT_MENU.get(), id);
-        this.blockEntity = ((CardWriterAltBlockEntity)entity);
+        this.blockEntity = ((TricardWriterBlockEntity)entity);
         this.level = inv.player.level();
         this.data = data;
 
@@ -118,7 +117,7 @@ public class CardWriterAltMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(ContainerLevelAccess.create(level, blockEntity.getBlockPos()), player, ModBlocks.CARD_WRITER_ALT.get());
+        return stillValid(ContainerLevelAccess.create(level, blockEntity.getBlockPos()), player, ModBlocks.TRICARD_WRITER.get());
     }
 
     private void addPlayerInventory(Inventory playerInventory){

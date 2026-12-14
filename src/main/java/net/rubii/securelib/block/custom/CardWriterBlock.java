@@ -50,13 +50,12 @@ public class CardWriterBlock extends BaseEntityBlock {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ePos) {
         Direction dir = state.getValue(HorizontalDirectionalBlock.FACING);
-        switch (dir) {
-            case NORTH: return N_SHAPE;
-            case SOUTH: return S_SHAPE;
-            case EAST: return E_SHAPE;
-            case WEST: return W_SHAPE;
-            default: return N_SHAPE;
-        }
+        return switch (dir) {
+            case SOUTH -> S_SHAPE;
+            case EAST -> E_SHAPE;
+            case WEST -> W_SHAPE;
+            default -> N_SHAPE;
+        };
     }
 
     @Override

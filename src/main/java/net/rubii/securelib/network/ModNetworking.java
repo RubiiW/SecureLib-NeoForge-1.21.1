@@ -11,8 +11,6 @@ import net.rubii.securelib.api.block.entity.AbstractKeypadReaderBlockEntity;
 import net.rubii.securelib.block.entity.*;
 import net.minecraft.server.level.ServerPlayer;
 
-import java.util.UUID;
-
 public class ModNetworking {
 
     @SubscribeEvent
@@ -154,7 +152,7 @@ public class ModNetworking {
                 CardWriterAltPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> {
                     ServerPlayer player = (ServerPlayer) context.player();
-                    if (player.level().getBlockEntity(payload.blockPos()) instanceof CardWriterAltBlockEntity writer) {
+                    if (player.level().getBlockEntity(payload.blockPos()) instanceof TricardWriterBlockEntity writer) {
                         writer.setFrequency(payload.frequency());
                         writer.setClearances(payload.lClearance(), payload.mClearance(), payload.rClearance());
                         writer.setChanged();

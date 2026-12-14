@@ -47,7 +47,7 @@
   "item.securelib.card.missing_data": "This §4Card§r has no data yet",
   "item.securelib.card.type_mismatch": "This §4Card§r is not compatible",
 
-  "item.securelib.trireader_editor": "Tri-Reader Editor",
+  "item.securelib.trireader_editor": "Trireader Editor",
   "item.securelib.reader_editor": "Reader Editor",
   "item.securelib.reader_editor.missing_data": "You need to configure your §4Editor§r in a §4Card Writer§r first",
 
@@ -76,9 +76,9 @@
   "tooltip.securelib.keypads": "Place and right click to configure this block",
 
   "tooltip.securelib.keypad_readers.1": "Place and right click to configure the Keypad",
-  "tooltip.securelib.keypad_readers.2": "Use a Reader Editor to configure the Reader",
+  "tooltip.securelib.keypad_readers.2": "Use a §4(Tri)Reader Editor§r to configure the Reader",
 
-  "tooltip.securelib.card_readers": "Use a §4(Tri-)Reader Editor§r to configure",
+  "tooltip.securelib.card_readers": "Use a §4(Tri)Reader Editor§r to configure",
 
   "config.jade.plugin_securelib.card_readers" : "Card Readers"
 }

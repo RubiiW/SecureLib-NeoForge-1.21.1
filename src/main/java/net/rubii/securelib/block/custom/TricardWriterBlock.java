@@ -12,10 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.BaseEntityBlock;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.HorizontalDirectionalBlock;
-import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -25,39 +22,40 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.rubii.securelib.block.entity.CardWriterAltBlockEntity;
-import net.rubii.securelib.block.entity.CardWriterBlockEntity;
+import net.rubii.securelib.block.entity.TricardWriterBlockEntity;
 import net.rubii.securelib.block.entity.ModBlockEntities;
+import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
 
-public class CardWriterAltBlock extends BaseEntityBlock {
-    public static final MapCodec<CardWriterAltBlock> CODEC = simpleCodec(CardWriterAltBlock::new);
+import static net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
+
+public class TricardWriterBlock extends BaseEntityBlock {
+    public static final MapCodec<TricardWriterBlock> CODEC = simpleCodec(TricardWriterBlock::new);
     public static final VoxelShape N_SHAPE = Block.box(0, 0, 6, 16, 10, 15);
     public static final VoxelShape S_SHAPE = Block.box(0, 0, 1, 16, 10, 10);
     public static final VoxelShape E_SHAPE = Block.box(1, 0, 0, 10, 10, 16);
     public static final VoxelShape W_SHAPE = Block.box(6, 0, 0, 15, 10, 16);
     public static final BooleanProperty CRAFTING = BooleanProperty.create("crafting");
 
-    public CardWriterAltBlock(Properties properties) {
+    public TricardWriterBlock(Properties properties) {
         super(properties);
     }
 
     @Override
-    protected MapCodec<? extends BaseEntityBlock> codec(){
+    protected @NotNull MapCodec<? extends BaseEntityBlock> codec(){
         return CODEC;
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ePos) {
+    protected @NotNull VoxelShape getShape(BlockState state, @NotNull BlockGetter level, @NotNull BlockPos pos, @NotNull CollisionContext context) {
         Direction dir = state.getValue(HorizontalDirectionalBlock.FACING);
-        switch (dir) {
-            case NORTH: return N_SHAPE;
-            case SOUTH: return S_SHAPE;
-            case EAST: return E_SHAPE;
-            case WEST: return W_SHAPE;
-            default: return N_SHAPE;
-        }
+        return switch (dir) {
+            case SOUTH -> S_SHAPE;
+            case EAST -> E_SHAPE;
+            case WEST -> W_SHAPE;
+            default -> N_SHAPE;
+        };
     }
 
     @Override
@@ -73,20 +71,20 @@ public class CardWriterAltBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    protected @NotNull RenderShape getRenderShape(@NotNull BlockState state) {
         return RenderShape.MODEL;
     }
 
     @Nullable
     @Override
-    public BlockEntity newBlockEntity(BlockPos blockPos, BlockState blockstate){
-        return new CardWriterAltBlockEntity(blockPos, blockstate);
+    public BlockEntity newBlockEntity(@NotNull BlockPos blockPos, @NotNull BlockState blockstate){
+        return new TricardWriterBlockEntity(blockPos, blockstate);
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    protected void onRemove(BlockState state, @NotNull Level level, @NotNull BlockPos pos, BlockState newState, boolean movedByPiston) {
         if(state.getBlock() != newState.getBlock()) {
-            if(level.getBlockEntity(pos) instanceof CardWriterAltBlockEntity cardWriterAltBlockEntity){
+            if(level.getBlockEntity(pos) instanceof TricardWriterBlockEntity cardWriterAltBlockEntity){
                 cardWriterAltBlockEntity.drops();
                 level.updateNeighbourForOutputSignal(pos, this);
             }
@@ -96,8 +94,9 @@ public class CardWriterAltBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
-        if(level.getBlockEntity(pos) instanceof CardWriterAltBlockEntity cardWriterAltBlockEntity){
+    protected @NotNull ItemInteractionResult useItemOn(@NotNull ItemStack stack, @NotNull BlockState state, Level level, @NotNull BlockPos pos,
+                                                       @NotNull Player player, @NotNull InteractionHand hand, @NotNull BlockHitResult hitResult) {
+        if(level.getBlockEntity(pos) instanceof TricardWriterBlockEntity cardWriterAltBlockEntity){
             if (!level.isClientSide){
                 if(player.isCrouching()){
                     return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
@@ -118,7 +117,17 @@ public class CardWriterAltBlock extends BaseEntityBlock {
             return null;
         }
 
-        return createTickerHelper(type, ModBlockEntities.CARD_WRITER_ALT_BE.get(),
+        return createTickerHelper(type, ModBlockEntities.TRICARD_WRITER_BE.get(),
                 (level1, blockPos, blockState, blockEntity) -> blockEntity.tick(level1, blockPos, blockState));
+    }
+
+    @NotNull
+    protected BlockState rotate(BlockState state, Rotation rot) {
+        return state.setValue(FACING, rot.rotate(state.getValue(FACING)));
+    }
+
+    @NotNull
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
     }
 }

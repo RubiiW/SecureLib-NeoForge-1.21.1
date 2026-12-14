@@ -32,16 +32,14 @@ public class CardPrinterBlockEntity extends BlockEntity implements MenuProvider 
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
-            if(!level.isClientSide()){
-                level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), 3);
-            }
+            if (level != null && !level.isClientSide()) level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), 3);
         }
     };
 
     private static final int INK_SLOT = 0;
     private static final int CARD_SLOT = 1;
     private static final int OUTPUT_SLOT = 2;
-    private String color = ""; // DO NOT REMOVE THE = "" OR THE THING EXPLODE
+    private String color = "";
     private String name = "";
 
     protected final ContainerData data;

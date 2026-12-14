@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
@@ -15,19 +16,22 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
-import net.rubii.securelib.block.entity.CardWriterBlockEntity;
+import net.rubii.securelib.block.entity.TricardWriterBlockEntity;
+import org.jetbrains.annotations.NotNull;
 
 import static net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
 
-public class CardWriterBlocKEntityRenderer implements BlockEntityRenderer<CardWriterBlockEntity> {
-    public CardWriterBlocKEntityRenderer(BlockEntityRendererProvider.Context context) {
+public class TricardWriterBlockEntityRenderer implements BlockEntityRenderer<TricardWriterBlockEntity> {
+    public BlockEntityRendererProvider.Context CONTEXT;
 
+    public TricardWriterBlockEntityRenderer(BlockEntityRendererProvider.Context context) {
+        CONTEXT = context;
     }
 
     @Override
-    public void render(CardWriterBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packetLight, int packedOverlay) {
+    public void render(TricardWriterBlockEntity blockEntity, float partialTick, @NotNull PoseStack poseStack, @NotNull MultiBufferSource bufferSource, int packetLight, int packedOverlay) {
         ItemRenderer itemRenderer = Minecraft.getInstance().getItemRenderer();
-        ItemStack stack = blockEntity.inventory.getStackInSlot(blockEntity.INPUT_SLOT);
+        ItemStack stack = blockEntity.inventory.getStackInSlot(TricardWriterBlockEntity.INPUT_SLOT);
 
         float x = switch (blockEntity.getBlockState().getValue(FACING)){
             case EAST -> 0.25f;
