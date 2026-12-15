@@ -1,12 +1,9 @@
 package net.rubii.securelib;
 
-import net.minecraft.util.Tuple;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.util.thread.SidedThreadGroups;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.rubii.securelib.api.SecureLibBlocksRegistry;
 import net.rubii.securelib.block.entity.ModBlockEntities;
 import net.rubii.securelib.block.entity.renderer.CardWriterBlockEntityRenderer;
@@ -48,7 +45,7 @@ public class SecureLib {
         ModBlockEntities.register(modEventBus);
         ModMenuTypes.register(modEventBus);
 
-        NeoForge.EVENT_BUS.register(this);
+        //NeoForge.EVENT_BUS.register(this);
     }
 
     @EventBusSubscriber(modid = MODID, value = Dist.CLIENT)
